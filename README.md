@@ -572,8 +572,8 @@ Runs when `next-release` is merged into the repo's default branch (`production` 
 
 1. Waits for GitHub to delete `next-release` (the repo's "Automatically delete head branches" setting), then recreates it from the default branch. If `next-release` is still there, it is left alone.
 2. Points open pull requests back at `next-release`. GitHub moves them to the default branch when `next-release` is deleted; only the ones moved by this release are touched.
-3. Deletes `review` and recreates it from the default branch, if the repo has one. **Commits that are only on `review` are dropped**; the old commit and the command to restore it are in the run's summary.
-4. Starts the review deploy, if one is named. GitHub doesn't start workflows for branches that a workflow creates.
+3. Deletes `review` and recreates it from the default branch, if the repo has one or names a review deploy. **Commits that are only on `review` are dropped**; the old commit and the command to restore it are in the run's summary.
+4. Starts the review deploy, if one is named, even if `review` hadn't changed. Running it again repairs a failed deploy. GitHub doesn't start workflows for branches that a workflow creates.
 
 **Inputs:**
 

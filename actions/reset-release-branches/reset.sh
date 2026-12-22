@@ -62,24 +62,28 @@ done
 
 source=$(sha "$default")
 review=$(sha review)
-if [[ -z "$review" ]]; then
+if [[ -z "$review" && -z "$DEPLOY" ]]; then
   say "There is no review branch, so nothing to reset"
 elif [[ "$review" == "$source" ]]; then
   say "review already matches $default"
 else
-  say "review was at $review (to get it back: git push origin $review:refs/heads/review --force)"
-  gh api -X DELETE "repos/$REPO/git/refs/heads/review" > /dev/null
+  if [[ -n "$review" ]]; then
+    say "review was at $review (to get it back: git push origin $review:refs/heads/review --force)"
+    gh api -X DELETE "repos/$REPO/git/refs/heads/review" > /dev/null
+  fi
   # Never leave the repo without review because of one dropped request.
   for try in 1 2 3; do
     create review "$source" && break
-    [[ $try == 3 ]] && { say "review was deleted but could not be recreated"; exit 1; }
+    [[ $try == 3 ]] && { say "review could not be created: run this again"; exit 1; }
     sleep "$WAIT"
   done
   say "review recreated from $default (${source:0:7})"
-  # Branches created by a workflow don't trigger other workflows, so start the deploy here.
-  if [[ -n "$DEPLOY" ]]; then
-    gh workflow run "$DEPLOY" --repo "$REPO" --ref review
-    say "Started $DEPLOY on review"
-  fi
+fi
+
+# Branches created by a workflow don't trigger other workflows, so start the deploy here. Do it even if review
+# hadn't changed, so that running this again repairs a deploy that failed.
+if [[ -n "$DEPLOY" ]]; then
+  gh workflow run "$DEPLOY" --repo "$REPO" --ref review
+  say "Started $DEPLOY on review"
 fi
 exit "$failed"
