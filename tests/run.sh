@@ -12,6 +12,7 @@ for t in \
     atomic/test-leftover-previous.sh \
     atomic/test-rollback-then-deploy.sh \
     atomic/test-exposure-check.sh \
+    reset-release-branches/test-reset.sh \
     static/test-static.sh
 do
     echo
