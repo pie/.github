@@ -558,12 +558,61 @@ These composite actions are used internally by the workflows above but can also 
 | `deploy-via-rsync` | Runs an optional Composer/npm build then deploys files via rsync |
 | `deploy-via-ftp` | Runs an optional Composer/npm build then deploys files via FTP |
 | `prepare-releases-dir` | Creates and protects the releases directory before anything is uploaded into it |
+| `reset-release-branches` | After `next-release` is merged into the default branch, recreates `next-release` and `review` from it. See below |
 | `rollback-deploy` | Fully reverts the most recent release — component files and any migrations it applied — over SSH |
 | `rollback-migrations` | Reverts the most recently applied batch of database migrations over SSH |
 | `swap-and-migrate` | Runs DB migrations and atomic component swap in a single SSH session |
 | `synchronise-remote` | Executes a synchronisation script on a remote server over SSH |
 | `verify-branch-is-correct` | Fails the job if the current branch does not match the expected branch (default: `production`) |
 | `verify-branch-is-up-to-date` | Fails the job if the current branch is behind the target branch (default: `main`) |
+
+### Reset Release Branches
+
+Runs when `next-release` is merged into the repo's default branch (`production` or `main`). It:
+
+1. Waits for GitHub to delete `next-release` (the repo's "Automatically delete head branches" setting), then recreates it from the default branch. If `next-release` is still there, it is left alone.
+2. Points open pull requests back at `next-release`. GitHub moves them to the default branch when `next-release` is deleted; only the ones moved by this release are touched.
+3. Deletes `review` and recreates it from the default branch, if the repo has one or names a review deploy. **Commits that are only on `review` are dropped**; the old commit and the command to restore it are in the run's summary.
+4. Starts the review deploy, if one is named, even if `review` hadn't changed. Running it again repairs a failed deploy. GitHub doesn't start workflows for branches that a workflow creates.
+
+**Inputs:**
+
+- `github-token`: Required. The job needs `contents`, `pull-requests` and `actions` write permission.
+- `merged-at`, `merge-sha`: Required. From the pull request, as below.
+- `review-deploy-workflow`: Workflow file that deploys `review`. It must allow `workflow_dispatch`. Optional.
+- `wait-for-workflow`: Workflow file that pushes a version bump to the default branch after a release, so the branches start from the bump. Optional.
+
+**Example:** `.github/workflows/reset_release_branches.yaml`
+
+```yaml
+name: Reset release branches
+# When next-release is merged into the default branch, recreate next-release and review from it.
+on:
+  pull_request:
+    types: [closed]
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+concurrency:
+  group: reset-release-branches
+  cancel-in-progress: false
+jobs:
+  reset:
+    if: >
+      github.event.pull_request.merged &&
+      github.event.pull_request.head.ref == 'next-release' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.base.ref == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    steps:
+      - uses: pie/.github/actions/reset-release-branches@main
+        with:
+          github-token: ${{ github.token }}
+          merged-at: ${{ github.event.pull_request.merged_at }}
+          merge-sha: ${{ github.event.pull_request.merge_commit_sha }}
+          review-deploy-workflow: dev_deploy.yaml
+```
 
 ---
 

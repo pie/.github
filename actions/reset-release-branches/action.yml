@@ -1,0 +1,35 @@
+name: Reset the release branches
+description: >
+  After next-release is merged into the default branch, recreate next-release and review from it,
+  and point open pull requests back at next-release.
+inputs:
+  github-token:
+    description: Needs contents, pull-requests and actions write access to the repo
+    required: true
+  merged-at:
+    description: When the release pull request was merged
+    required: true
+  merge-sha:
+    description: The release pull request's merge commit
+    required: true
+  wait-for-workflow:
+    description: Workflow file that pushes a version bump to the default branch after a release. Leave empty if there isn't one.
+    required: false
+    default: ''
+  review-deploy-workflow:
+    description: Workflow file that deploys review (it must allow workflow_dispatch). Leave empty to skip the deploy.
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: bash "$ACTION_DIR/reset.sh"
+      env:
+        ACTION_DIR: ${{ github.action_path }}
+        GH_TOKEN: ${{ inputs.github-token }}
+        REPO: ${{ github.repository }}
+        MERGED_AT: ${{ inputs.merged-at }}
+        MERGE_SHA: ${{ inputs.merge-sha }}
+        WAIT_FOR: ${{ inputs.wait-for-workflow }}
+        DEPLOY: ${{ inputs.review-deploy-workflow }}

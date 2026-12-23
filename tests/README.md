@@ -27,6 +27,7 @@ tests/
   deploy-type/           deploy-type: standard == main, atomic == #5, invalid values, release.yaml
   composer/              composer's pinned PHP: setup-php's version and extensions, both workflows
   atomic/                atomic deploy safety: exposure check, leftover .previous, rollback then deploy
+  reset-release-branches/  branch reset after a release, against a stand-in gh
   static/                shellcheck counts, YAML parsing, actionlint
   functional/            steps a person follows where a script can't reach (live deploys)
 ```
